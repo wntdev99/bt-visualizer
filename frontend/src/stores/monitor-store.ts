@@ -10,11 +10,25 @@ interface HookEntry {
   desiredStatus?: NodeStatus
 }
 
+export type TransportType = 'zmq' | 'ros2' | 'zenoh'
+
 interface MonitorState {
   connected: boolean
+  transport: TransportType
   host: string
   serverPort: number
   publisherPort: number
+  // ROS2 fields
+  btLogTopic: string
+  btStatusTopic: string
+  btXmlPath: string
+  // Zenoh fields
+  zenohLocator: string
+  zenohBtLogKey: string
+  // Capabilities
+  supportsHooks: boolean
+  supportsRecording: boolean
+
   treeXml: string | null
   nodeStatuses: Record<string, NodeStatus>
   blackboard: Record<string, unknown>
@@ -22,8 +36,10 @@ interface MonitorState {
   breakpointReached: { uid: string; position: string } | null
   transitioning: boolean
 
+  setTransport: (t: TransportType) => void
   setConnection: (host: string, serverPort: number, publisherPort: number) => void
   setConnected: (connected: boolean) => void
+  setCapabilities: (hooks: boolean, recording: boolean) => void
   setTreeXml: (xml: string) => void
   updateStatuses: (statuses: Record<string, NodeStatus>) => void
   updateBlackboard: (bb: Record<string, unknown>) => void
@@ -34,9 +50,17 @@ interface MonitorState {
 
 export const useMonitorStore = create<MonitorState>()((set) => ({
   connected: false,
+  transport: 'zmq' as TransportType,
   host: 'localhost',
   serverPort: 1667,
   publisherPort: 1668,
+  btLogTopic: '/behavior_tree_log',
+  btStatusTopic: '/behavior_tree_status_changes',
+  btXmlPath: '',
+  zenohLocator: 'tcp/localhost:7447',
+  zenohBtLogKey: 'rt/behavior_tree_log',
+  supportsHooks: false,
+  supportsRecording: false,
   treeXml: null,
   nodeStatuses: {},
   blackboard: {},
@@ -44,8 +68,10 @@ export const useMonitorStore = create<MonitorState>()((set) => ({
   breakpointReached: null,
   transitioning: false,
 
+  setTransport: (transport) => set({ transport }),
   setConnection: (host, serverPort, publisherPort) => set({ host, serverPort, publisherPort }),
   setConnected: (connected) => set({ connected }),
+  setCapabilities: (supportsHooks, supportsRecording) => set({ supportsHooks, supportsRecording }),
   setTreeXml: (xml) => set({ treeXml: xml }),
   updateStatuses: (statuses) => set({ nodeStatuses: statuses }),
   updateBlackboard: (bb) => set({ blackboard: bb }),
@@ -53,6 +79,8 @@ export const useMonitorStore = create<MonitorState>()((set) => ({
   setBreakpointReached: (bp) => set({ breakpointReached: bp }),
   reset: () => set({
     connected: false,
+    supportsHooks: false,
+    supportsRecording: false,
     treeXml: null,
     nodeStatuses: {},
     blackboard: {},

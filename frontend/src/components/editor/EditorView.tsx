@@ -7,7 +7,8 @@ import PropertiesPanel from './PropertiesPanel'
 import XmlPreview from './XmlPreview'
 import NodeSearch from './NodeSearch'
 import ValidationPanel from './ValidationPanel'
-import { Code, Upload, Download, Search, AlertTriangle, Undo2, Redo2 } from 'lucide-react'
+import Nav2ExampleBrowser from './Nav2ExampleBrowser'
+import { Code, Upload, Download, Search, AlertTriangle, Undo2, Redo2, Navigation } from 'lucide-react'
 import { parseXmlToProject } from '../../lib/xml/parser'
 import { serializeProjectToXml } from '../../lib/xml/serializer'
 import type { NodeCategory } from '../../types/node-types'
@@ -19,6 +20,7 @@ export default function EditorView() {
   const [xmlVisible, setXmlVisible] = useState(false)
   const [searchVisible, setSearchVisible] = useState(false)
   const [validationVisible, setValidationVisible] = useState(false)
+  const [nav2BrowserVisible, setNav2BrowserVisible] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   // Keyboard shortcuts
@@ -155,6 +157,15 @@ export default function EditorView() {
           <AlertTriangle size={14} />
           Validate
         </button>
+        <button
+          onClick={() => setNav2BrowserVisible(!nav2BrowserVisible)}
+          className={`flex items-center gap-1.5 px-2 py-1 rounded text-xs transition-colors ${
+            nav2BrowserVisible ? 'bg-blue-500/20 text-blue-400' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-tertiary)]'
+          }`}
+        >
+          <Navigation size={14} />
+          Nav2
+        </button>
         <div className="w-px h-4 bg-[var(--border-color)] mx-1" />
         <button
           onClick={handleImport}
@@ -191,6 +202,7 @@ export default function EditorView() {
             />
           </ReactFlowProvider>
           <NodeSearch visible={searchVisible} onClose={() => setSearchVisible(false)} />
+          <Nav2ExampleBrowser visible={nav2BrowserVisible} onClose={() => setNav2BrowserVisible(false)} />
         </div>
         <PropertiesPanel />
         <XmlPreview visible={xmlVisible} onClose={() => setXmlVisible(false)} />

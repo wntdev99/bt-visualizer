@@ -10,9 +10,10 @@ from protocol.groot2_protocol import (
     decode_status_buffer,
 )
 from config import settings
+from services.bt_monitor_backend import BTMonitorBackend
 
 
-class ZmqBridge:
+class ZmqBridge(BTMonitorBackend):
     def __init__(self):
         self.ctx = zmq.asyncio.Context()
         self.req_socket: zmq.asyncio.Socket | None = None
@@ -138,6 +139,10 @@ class ZmqBridge:
         except zmq.Again:
             return None
 
+    @property
+    def supports_hooks(self) -> bool:
+        return True
 
-# Global singleton
-zmq_bridge = ZmqBridge()
+    @property
+    def supports_recording(self) -> bool:
+        return True

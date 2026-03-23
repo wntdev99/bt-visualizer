@@ -1,6 +1,14 @@
+# Core
 fastapi>=0.115.0
 uvicorn[standard]>=0.30.0
 pyzmq>=26.0.0
 lxml>=5.0.0
 websockets>=13.0
 pydantic>=2.0.0
+
+# Optional: ROS2 transport (provided by ROS2 installation)
+# rclpy
+# nav2_msgs
+
+# Optional: Zenoh transport
+# eclipse-zenoh>=1.0.0

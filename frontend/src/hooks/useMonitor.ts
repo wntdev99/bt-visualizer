@@ -6,7 +6,7 @@ export function useMonitor() {
   const wsRef = useRef<WebSocket | null>(null)
   const store = useMonitorStore
 
-  const connect = useCallback((host: string, serverPort: number, publisherPort: number) => {
+  const connect = useCallback((params: Record<string, unknown>) => {
     if (wsRef.current?.readyState === WebSocket.OPEN) return
 
     const wsUrl = `ws://${window.location.host}/ws/monitor`
@@ -16,9 +16,7 @@ export function useMonitor() {
     ws.onopen = () => {
       ws.send(JSON.stringify({
         action: 'connect',
-        host,
-        serverPort,
-        publisherPort,
+        ...params,
       }))
     }
 
@@ -27,6 +25,10 @@ export function useMonitor() {
       switch (msg.type) {
         case 'connected':
           store.getState().setConnected(true)
+          store.getState().setCapabilities(
+            msg.supportsHooks ?? false,
+            msg.supportsRecording ?? false,
+          )
           break
         case 'tree':
           store.getState().setTreeXml(msg.xml)

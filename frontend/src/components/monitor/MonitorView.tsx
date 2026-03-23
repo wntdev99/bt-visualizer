@@ -12,7 +12,7 @@ import { Circle } from 'lucide-react'
 import { useState } from 'react'
 
 export default function MonitorView() {
-  const { connected, treeXml, nodeStatuses } = useMonitorStore()
+  const { connected, treeXml, nodeStatuses, supportsHooks, transport } = useMonitorStore()
   const { insertBreakpoint, toggleRecording } = useMonitor()
   const [recording, setRecording] = useState(false)
 
@@ -39,24 +39,33 @@ export default function MonitorView() {
 
         {connected && (
           <>
-            {/* Recording toggle */}
-            <div className="px-3 py-2 border-b border-[var(--border-color)]">
-              <button
-                onClick={handleToggleRecording}
-                className={`w-full flex items-center justify-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium transition-colors ${
-                  recording
-                    ? 'bg-red-500/20 text-red-400'
-                    : 'bg-[var(--bg-tertiary)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                }`}
-              >
-                <Circle size={10} className={recording ? 'fill-red-400' : ''} />
-                {recording ? 'Stop Recording' : 'Start Recording'}
-              </button>
+            {/* Transport info */}
+            <div className="px-3 py-1.5 border-b border-[var(--border-color)]">
+              <span className="text-[10px] uppercase font-semibold tracking-wider text-[var(--text-secondary)]">
+                Transport: <span className="text-[var(--accent)]">{transport.toUpperCase()}</span>
+              </span>
             </div>
 
+            {/* Recording toggle (ZMQ only) */}
+            {supportsHooks && (
+              <div className="px-3 py-2 border-b border-[var(--border-color)]">
+                <button
+                  onClick={handleToggleRecording}
+                  className={`w-full flex items-center justify-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium transition-colors ${
+                    recording
+                      ? 'bg-red-500/20 text-red-400'
+                      : 'bg-[var(--bg-tertiary)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  <Circle size={10} className={recording ? 'fill-red-400' : ''} />
+                  {recording ? 'Stop Recording' : 'Start Recording'}
+                </button>
+              </div>
+            )}
+
             <BlackboardViewer />
-            <BreakpointManager />
-            <FaultInjection />
+            {supportsHooks && <BreakpointManager />}
+            {supportsHooks && <FaultInjection />}
           </>
         )}
       </div>

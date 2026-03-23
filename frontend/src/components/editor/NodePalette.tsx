@@ -6,32 +6,49 @@ import {
   BUILTIN_CONDITION_NODES,
   type NodeCategory,
 } from '../../types/node-types'
+import {
+  NAV2_ACTION_NODES,
+  NAV2_CONDITION_NODES,
+  NAV2_CONTROL_NODES,
+  NAV2_DECORATOR_NODES,
+} from '../../data/nav2-nodes'
 import { useEditorStore } from '../../stores/editor-store'
 import { useState } from 'react'
-import { ChevronDown, ChevronRight, Search } from 'lucide-react'
+import { ChevronDown, ChevronRight, Search, Navigation } from 'lucide-react'
 
 interface PaletteSection {
   category: NodeCategory
   nodes: readonly string[]
+  label?: string
 }
 
-const sections: PaletteSection[] = [
+const builtinSections: PaletteSection[] = [
   { category: 'Control', nodes: BUILTIN_CONTROL_NODES },
   { category: 'Decorator', nodes: BUILTIN_DECORATOR_NODES },
   { category: 'Action', nodes: BUILTIN_ACTION_NODES },
   { category: 'Condition', nodes: BUILTIN_CONDITION_NODES },
 ]
 
+const nav2Sections: PaletteSection[] = [
+  { category: 'Action', nodes: NAV2_ACTION_NODES, label: 'Nav2 Actions' },
+  { category: 'Condition', nodes: NAV2_CONDITION_NODES, label: 'Nav2 Conditions' },
+  { category: 'Control', nodes: NAV2_CONTROL_NODES, label: 'Nav2 Controls' },
+  { category: 'Decorator', nodes: NAV2_DECORATOR_NODES, label: 'Nav2 Decorators' },
+]
+
 export default function NodePalette() {
   const { project } = useEditorStore()
   const [search, setSearch] = useState('')
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
+  const [showNav2, setShowNav2] = useState(true)
 
   const customNodes = Object.entries(project.nodesModel.nodeModels)
 
   const toggleSection = (cat: string) => {
     setCollapsed((c) => ({ ...c, [cat]: !c[cat] }))
   }
+
+  const sections = showNav2 ? [...builtinSections, ...nav2Sections] : builtinSections
 
   const handleDragStart = (
     e: React.DragEvent,
@@ -47,6 +64,7 @@ export default function NodePalette() {
 
   const filteredSections = sections.map((s) => ({
     ...s,
+    key: s.label || s.category,
     nodes: s.nodes.filter((n) =>
       n.toLowerCase().includes(search.toLowerCase()),
     ),
@@ -67,21 +85,33 @@ export default function NodePalette() {
         </div>
       </div>
 
+      <div className="px-2 py-1.5 border-b border-[var(--border-color)]">
+        <button
+          onClick={() => setShowNav2(!showNav2)}
+          className={`w-full flex items-center gap-1.5 px-2 py-1 rounded text-xs transition-colors ${
+            showNav2 ? 'bg-blue-500/15 text-blue-400' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-tertiary)]'
+          }`}
+        >
+          <Navigation size={12} />
+          Nav2 Nodes
+        </button>
+      </div>
+
       <div className="flex-1 overflow-y-auto">
-        {filteredSections.map(({ category, nodes }) => (
-          <div key={category}>
+        {filteredSections.map(({ category, nodes, key }) => (
+          <div key={key}>
             <button
-              onClick={() => toggleSection(category)}
+              onClick={() => toggleSection(key)}
               className="w-full flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold uppercase tracking-wider hover:bg-[var(--bg-tertiary)]"
               style={{ color: NODE_CATEGORY_COLORS[category] }}
             >
-              {collapsed[category] ? <ChevronRight size={12} /> : <ChevronDown size={12} />}
-              {category}
+              {collapsed[key] ? <ChevronRight size={12} /> : <ChevronDown size={12} />}
+              {key}
               <span className="ml-auto text-[var(--text-secondary)] font-normal">
                 {nodes.length}
               </span>
             </button>
-            {!collapsed[category] &&
+            {!collapsed[key] &&
               nodes.map((name) => (
                 <div
                   key={name}
