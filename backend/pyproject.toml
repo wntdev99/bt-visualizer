@@ -1,0 +1,19 @@
+[project]
+name = "bt-visualizer-backend"
+version = "0.1.0"
+description = "Backend for Behavior Tree Visualizer IDE"
+requires-python = ">=3.10"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.30.0",
+    "pyzmq>=26.0.0",
+    "lxml>=5.0.0",
+    "websockets>=13.0",
+    "pydantic>=2.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "ruff",
+    "pytest",
+]
