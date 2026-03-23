@@ -75,9 +75,10 @@ async def _poll_status(websocket: WebSocket):
     while True:
         try:
             statuses = await zmq_bridge.get_status()
-            # Convert to serializable format
             status_dict = {str(uid): s[0] for uid, s in statuses.items()}
             await websocket.send_json({"type": "status", "statuses": status_dict})
+        except asyncio.CancelledError:
+            raise
         except Exception:
             pass
         await asyncio.sleep(settings.status_poll_ms / 1000.0)
@@ -89,6 +90,8 @@ async def _poll_blackboard(websocket: WebSocket):
         try:
             bb = await zmq_bridge.get_blackboard()
             await websocket.send_json({"type": "blackboard", "data": bb})
+        except asyncio.CancelledError:
+            raise
         except Exception:
             pass
         await asyncio.sleep(settings.blackboard_poll_ms / 1000.0)
@@ -104,6 +107,8 @@ async def _poll_breakpoints(websocket: WebSocket):
                     "type": "breakpoint_reached",
                     "data": msg.decode('utf-8', errors='replace'),
                 })
+        except asyncio.CancelledError:
+            raise
         except Exception:
             pass
         await asyncio.sleep(0.05)

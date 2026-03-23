@@ -6,6 +6,7 @@ import type { TransitionRecord } from '../types/tree-model'
 export function useReplay() {
   const store = useReplayStore
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const stepForwardRef = useRef<() => void>(() => {})
 
   const computeStatusesAtIndex = useCallback((transitions: TransitionRecord[], index: number): Record<string, NodeStatus> => {
     const statuses: Record<string, NodeStatus> = {}
@@ -52,7 +53,10 @@ export function useReplay() {
     store.getState().updateNodeStatuses(computeStatusesAtIndex(transitions, clampedIndex))
   }, [computeStatusesAtIndex])
 
-  // Playback loop
+  // Keep ref in sync
+  stepForwardRef.current = stepForward
+
+  // Playback loop (stable effect - no dependency on stepForward)
   useEffect(() => {
     const unsubscribe = store.subscribe((state) => {
       if (state.playing) {
@@ -61,11 +65,11 @@ export function useReplay() {
         if (currentIndex < transitions.length - 1) {
           const currentTs = transitions[currentIndex]?.timestamp || 0
           const nextTs = transitions[currentIndex + 1]?.timestamp || 0
-          const deltaMs = (nextTs - currentTs) / 1000 / speed // microseconds to ms
+          const deltaMs = (nextTs - currentTs) / 1000 / speed
 
           timerRef.current = setTimeout(() => {
-            stepForward()
-          }, Math.max(1, Math.min(deltaMs, 2000))) // cap at 2s
+            stepForwardRef.current()
+          }, Math.max(1, Math.min(deltaMs, 2000)))
         } else {
           store.getState().setPlaying(false)
         }
@@ -81,7 +85,7 @@ export function useReplay() {
       unsubscribe()
       if (timerRef.current) clearTimeout(timerRef.current)
     }
-  }, [stepForward])
+  }, [])
 
   const loadLogFile = useCallback(async (file: File) => {
     const formData = new FormData()

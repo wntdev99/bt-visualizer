@@ -2,7 +2,7 @@
  * Universal BT node component for React Flow.
  * Renders differently based on node category with status color overlay.
  */
-import { Handle, Position, type NodeProps } from '@xyflow/react'
+import { Handle, Position, type NodeProps, type Node } from '@xyflow/react'
 import { NODE_CATEGORY_COLORS, NODE_STATUS_COLORS, type NodeCategory, type NodeStatus } from '../../types/node-types'
 
 export interface BTNodeData {
@@ -16,6 +16,8 @@ export interface BTNodeData {
   selected?: boolean
   [key: string]: unknown
 }
+
+export type BTFlowNode = Node<BTNodeData, 'btNode'>
 
 const CATEGORY_ICONS: Record<NodeCategory, string> = {
   Control: '\u2192',    // →
@@ -33,8 +35,7 @@ const CATEGORY_SHAPES: Record<NodeCategory, string> = {
   SubTree: 'rounded-lg border-dashed',
 }
 
-export default function BTNodeComponent({ data, selected }: NodeProps) {
-  const nodeData = data as unknown as BTNodeData
+export default function BTNodeComponent({ data, selected }: NodeProps<BTFlowNode>) {
   const {
     registrationName,
     instanceName,
@@ -42,7 +43,7 @@ export default function BTNodeComponent({ data, selected }: NodeProps) {
     status,
     hasChildren,
     isRoot,
-  } = nodeData
+  } = data
 
   const catColor = NODE_CATEGORY_COLORS[category] || '#6b7280'
   const statusColor = status ? NODE_STATUS_COLORS[status] : undefined

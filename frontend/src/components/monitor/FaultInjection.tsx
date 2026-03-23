@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMonitorStore } from '../../stores/monitor-store'
 import { useMonitor } from '../../hooks/useMonitor'
-import { NODE_STATUS_COLORS } from '../../types/node-types'
+import { NODE_STATUS_COLORS, type NodeStatus } from '../../types/node-types'
 import { Zap, Trash2 } from 'lucide-react'
 
 export default function FaultInjection() {
@@ -65,7 +65,7 @@ export default function FaultInjection() {
             <span className="font-mono text-[var(--text-primary)]">Node {r.uid}</span>
             <span
               className="px-1 py-0.5 rounded text-[9px] font-bold text-white"
-              style={{ backgroundColor: NODE_STATUS_COLORS[r.desiredStatus || 'FAILURE'] }}
+              style={{ backgroundColor: NODE_STATUS_COLORS[(r.desiredStatus || 'FAILURE') as NodeStatus] }}
             >
               {r.desiredStatus}
             </span>

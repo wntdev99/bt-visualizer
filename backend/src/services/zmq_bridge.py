@@ -21,6 +21,8 @@ class ZmqBridge:
         self._host = settings.zmq_host
         self._server_port = settings.zmq_server_port
         self._pub_port = settings.zmq_publisher_port
+        # Lock to serialize REQ socket access (REQ sockets enforce strict send/recv alternation)
+        self._req_lock = asyncio.Lock()
 
     async def connect(self, host: str | None = None,
                       server_port: int | None = None,
@@ -62,11 +64,12 @@ class ZmqBridge:
         if not self.req_socket:
             raise ConnectionError("Not connected")
 
-        header = serialize_request_header(request_type)
-        msg = header + extra_data
-        await self.req_socket.send(msg)
-        reply = await self.req_socket.recv()
-        return reply
+        async with self._req_lock:
+            header = serialize_request_header(request_type)
+            msg = header + extra_data
+            await self.req_socket.send(msg)
+            reply = await self.req_socket.recv()
+            return reply
 
     async def get_full_tree(self) -> str:
         """Request full tree XML from BT.CPP executor."""
