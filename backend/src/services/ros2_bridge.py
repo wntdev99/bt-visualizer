@@ -36,30 +36,42 @@ class Ros2Bridge(BTMonitorBackend):
 
         self._loop = asyncio.get_running_loop()
 
-        if not rclpy.ok():
+        try:
             rclpy.init()
+        except RuntimeError:
+            pass  # already initialized
 
         self._node = rclpy.create_node("bt_visualizer_ros2_bridge")
         self._executor = SingleThreadedExecutor()
         self._executor.add_node(self._node)
 
-        qos = QoSProfile(
+        # Use default QoS (RELIABLE) for compatibility with most publishers,
+        # plus a BEST_EFFORT variant as fallback for Nav2's real-time topics
+        qos_reliable = 10  # default RELIABLE, depth=10
+        qos_best_effort = QoSProfile(
             depth=10,
             reliability=ReliabilityPolicy.BEST_EFFORT,
             durability=DurabilityPolicy.VOLATILE,
         )
 
-        # Subscribe to BehaviorTreeLog
+        # Subscribe to BehaviorTreeLog (try reliable first, best_effort as second sub)
         try:
             from nav2_msgs.msg import BehaviorTreeLog
             self._node.create_subscription(
                 BehaviorTreeLog,
                 bt_log_topic,
                 self._bt_log_callback,
-                qos,
+                qos_reliable,
             )
+            self._node.create_subscription(
+                BehaviorTreeLog,
+                bt_log_topic,
+                self._bt_log_callback,
+                qos_best_effort,
+            )
+            self._node.get_logger().info(f"Subscribed to {bt_log_topic}")
         except ImportError:
-            self._node.get_logger().warn("nav2_msgs not available, using string fallback")
+            self._node.get_logger().warn("nav2_msgs not available")
 
         # Subscribe to BehaviorTreeStatusChange
         try:
@@ -68,7 +80,7 @@ class Ros2Bridge(BTMonitorBackend):
                 BehaviorTreeStatusChange,
                 bt_status_topic,
                 self._bt_status_callback,
-                qos,
+                qos_reliable,
             )
         except ImportError:
             pass
@@ -115,9 +127,9 @@ class Ros2Bridge(BTMonitorBackend):
         """Handle BehaviorTreeLog messages."""
         statuses: dict[int, tuple[str, str | None]] = {}
         for event in msg.event_log:
-            uid = event.node_uid if hasattr(event, "node_uid") else hash(event.node_name) & 0xFFFF
-            current = event.current_status if hasattr(event, "current_status") else "IDLE"
-            previous = event.previous_status if hasattr(event, "previous_status") else None
+            uid = hash(event.node_name) & 0xFFFF
+            current = event.current_status
+            previous = event.previous_status
             statuses[uid] = (current, previous)
         with self._lock:
             self._latest_statuses = statuses
